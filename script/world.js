@@ -557,6 +557,7 @@ var World = {
   hypoHeal: () => World.HYPO_HEAL,
 
   checkFight: function() {
+    if ($SM.get('config.avoidEncounters') === true) return;
     World.fightMove = typeof World.fightMove == 'number' ? World.fightMove : 0;
     World.fightMove++;
     if(World.fightMove > World.FIGHT_DELAY) {

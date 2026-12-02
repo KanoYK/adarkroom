@@ -4460,3 +4460,9 @@ msgstr "秒杀模式：开"
 
 msgid "Instant kill mode: off"
 msgstr "秒杀模式：关"
+
+msgid "Avoidance mode: on"
+msgstr "回避模式：开"
+
+msgid "Avoidance mode: off"
+msgstr "回避模式：关"

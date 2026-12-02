@@ -101,12 +101,20 @@ const ResourceTools = (() => {
 
   function createBackpackEditor(root) {
     const title = _('Backpack editor');
-    const instantKill = $('<button>').attr({id: 'instantKillMode', type: 'button', 'aria-pressed': 'false'})
-      .prop('hidden', true).on('click', () => {
-        if (!canEdit()) return;
-        $SM.set('config.instantKill', $SM.get('config.instantKill') !== true);
-        update();
-      }).appendTo(root)[0];
+    const modes = [
+      {id: 'instantKillMode', setting: 'config.instantKill',
+        onLabel: _('Instant kill mode: on'), offLabel: _('Instant kill mode: off')},
+      {id: 'avoidEncountersMode', setting: 'config.avoidEncounters',
+        onLabel: _('Avoidance mode: on'), offLabel: _('Avoidance mode: off')}
+    ];
+    for (const mode of modes) {
+      mode.button = $('<button>').attr({id: mode.id, type: 'button', 'aria-pressed': 'false'})
+        .prop('hidden', true).on('click', () => {
+          if (!canEdit()) return;
+          $SM.set(mode.setting, $SM.get(mode.setting) !== true);
+          update();
+        }).appendTo(root)[0];
+    }
     const section = $('<section>').attr({id: 'backpackToolsPanel', 'aria-label': title})
       .addClass('modifierPanel').prop('hidden', true).appendTo(root)[0];
     const trigger = $('<button>').attr({type: 'button', 'aria-expanded': 'false', 'aria-controls': section.id})
@@ -168,11 +176,13 @@ const ResourceTools = (() => {
 
     function update() {
       trigger.hidden = !canEdit();
-      instantKill.hidden = trigger.hidden;
-      const instantKillEnabled = $SM.get('config.instantKill') === true;
-      instantKill.setAttribute('aria-pressed', String(instantKillEnabled));
-      const modeLabel = instantKillEnabled ? _('Instant kill mode: on') : _('Instant kill mode: off');
-      if (instantKill.textContent !== modeLabel) instantKill.textContent = modeLabel;
+      for (const mode of modes) {
+        const enabled = $SM.get(mode.setting) === true;
+        mode.button.hidden = trigger.hidden;
+        mode.button.setAttribute('aria-pressed', String(enabled));
+        const label = enabled ? mode.onLabel : mode.offLabel;
+        if (mode.button.textContent !== label) mode.button.textContent = label;
+      }
       if (trigger.hidden && !section.hidden) close();
       if (section.hidden) return;
       waterOption.hidden = Engine.activeModule !== World;
