@@ -101,6 +101,12 @@ const ResourceTools = (() => {
 
   function createBackpackEditor(root) {
     const title = _('Backpack editor');
+    const instantKill = $('<button>').attr({id: 'instantKillMode', type: 'button', 'aria-pressed': 'false'})
+      .prop('hidden', true).on('click', () => {
+        if (!canEdit()) return;
+        $SM.set('config.instantKill', $SM.get('config.instantKill') !== true);
+        update();
+      }).appendTo(root)[0];
     const section = $('<section>').attr({id: 'backpackToolsPanel', 'aria-label': title})
       .addClass('modifierPanel').prop('hidden', true).appendTo(root)[0];
     const trigger = $('<button>').attr({type: 'button', 'aria-expanded': 'false', 'aria-controls': section.id})
@@ -118,6 +124,17 @@ const ResourceTools = (() => {
       .text('−10').on('click', () => change(-10)).appendTo(controls)[0];
     const insert = $('<button>').attr({type: 'button', 'aria-label': _('Increase by 10')})
       .text('+10').on('click', () => change(10)).appendTo(controls)[0];
+    const waterLock = $('<button>').attr({id: 'waterLock', type: 'button'})
+      .prop('hidden', true).on('click', () => {
+        if (!canEdit() || Engine.activeModule !== World || choice.value !== 'water') return;
+        const locked = $SM.get('config.lockWater') !== true;
+        $SM.set('config.lockWater', locked);
+        if (locked) {
+          World.setWater(World.getMaxWater());
+          if (Events.activeEvent()) Events.updateButtons();
+        }
+        update();
+      }).appendTo(controls)[0];
 
     $(trigger).on('click', () => {
       if (!canEdit()) return;
@@ -151,6 +168,11 @@ const ResourceTools = (() => {
 
     function update() {
       trigger.hidden = !canEdit();
+      instantKill.hidden = trigger.hidden;
+      const instantKillEnabled = $SM.get('config.instantKill') === true;
+      instantKill.setAttribute('aria-pressed', String(instantKillEnabled));
+      const modeLabel = instantKillEnabled ? _('Instant kill mode: on') : _('Instant kill mode: off');
+      if (instantKill.textContent !== modeLabel) instantKill.textContent = modeLabel;
       if (trigger.hidden && !section.hidden) close();
       if (section.hidden) return;
       waterOption.hidden = Engine.activeModule !== World;
@@ -158,21 +180,23 @@ const ResourceTools = (() => {
       if (waterOption.hidden && choice.value === 'water') choice.value = 'cured meat';
       const isWater = choice.value === 'water';
       const count = isWater ? World.water : Path.getSupplyQuantity(choice.value);
-      const maximum = isWater ? World.getMaxWater() : $SM.MAX_STORE;
       quantity.textContent = String(count);
+      waterLock.hidden = !isWater;
+      remove.hidden = isWater;
+      insert.hidden = isWater;
+      if (isWater) {
+        const locked = $SM.get('config.lockWater') === true;
+        const label = locked ? _('Unlock water') : _('Lock water at full');
+        if (waterLock.textContent !== label) waterLock.textContent = label;
+        return;
+      }
       remove.disabled = count <= 0;
-      insert.disabled = count >= maximum;
+      insert.disabled = count >= $SM.MAX_STORE;
     }
 
     function change(delta) {
-      if (!canEdit()) return;
-      if (Engine.activeModule === World && choice.value === 'water') {
-        World.setWater(Math.max(0, World.water + delta));
-        if (World.water > 0) World.thirst = false;
-        if (Events.activeEvent()) Events.updateButtons();
-      } else {
-        Path.adjustSupply(choice.value, delta, true);
-      }
+      if (!canEdit() || choice.value === 'water') return;
+      Path.adjustSupply(choice.value, delta, true);
       update();
     }
 

@@ -517,8 +517,9 @@ var Events = {
 				}
 				World.updateSupplies();
 			}
-			var dmg = -1;
-			if(Math.random() <= World.getHitChance()) {
+			const instantKill = $SM.get('config.instantKill') === true;
+			var dmg = instantKill ? 999 : -1;
+			if(!instantKill && Math.random() <= World.getHitChance()) {
 				dmg = weapon.damage;
 				if(typeof dmg == 'number') {
 					if(weapon.type == 'unarmed' && $SM.hasPerk('boxer')) {
@@ -576,7 +577,7 @@ var Events = {
 						Events.winFight();
 					}
 				}
-			});
+			}, instantKill);
 		}
 	},
 
@@ -610,7 +611,7 @@ var Events = {
 		Events.drawFloatText(`-${dmg}`, $('.hp', target));
 	},
 
-	damage: function(fighter, enemy, dmg, type, cb) {
+	damage: function(fighter, enemy, dmg, type, cb, fixedDamage = false) {
 		var enemyHp = enemy.data('hp');
 		const maxHp = enemy.data('maxHp');
 		var msg = "";
@@ -623,17 +624,18 @@ var Events = {
 				msg = _('miss');
 				dmg = 0;
 			} else {
-				if (energised) {
+				if (energised && !fixedDamage) {
 					dmg *= this.ENERGISE_MULTIPLIER;
 				}
 
-				if (meditating) {
+				if (meditating && !fixedDamage) {
 					Events._meditateDmg = (Events._meditateDmg ?? 0) + dmg;
 					msg = dmg;
 				}
 				else {
-					msg = (shielded ? '+' : '-') + dmg;
-					enemyHp = Math.min(maxHp, Math.max(0, enemyHp + (shielded ? dmg : -dmg)));
+					const absorbed = shielded && !fixedDamage;
+					msg = (absorbed ? '+' : '-') + dmg;
+					enemyHp = Math.min(maxHp, Math.max(0, enemyHp + (absorbed ? dmg : -dmg)));
 					enemy.data('hp', enemyHp);
 					if(fighter.attr('id') == 'enemy') {
 						World.setHp(enemyHp);
@@ -641,7 +643,7 @@ var Events = {
 					}
 				}
 
-				if (venomous && !shielded) {
+				if (venomous && !shielded && !fixedDamage) {
 					clearInterval(Events._dotTimer);
 					Events._dotTimer = setInterval(() => {
 						Events.dotDamage(enemy, Math.floor(dmg / 2));
@@ -686,7 +688,7 @@ var Events = {
 		Events.drawFloatText(msg, $('.hp', enemy), cb);
 	},
 
-	animateMelee: function(fighter, dmg, callback) {
+	animateMelee: function(fighter, dmg, callback, fixedDamage = false) {
 		var start, end, enemy;
 		if(fighter.attr('id') == 'wanderer') {
 			start = {'left': '50%'};
@@ -700,13 +702,13 @@ var Events = {
 
 		fighter.stop(true, true).animate(start, Events._FIGHT_SPEED, function() {
 
-			Events.damage(fighter, enemy, dmg, 'melee');
+			Events.damage(fighter, enemy, dmg, 'melee', undefined, fixedDamage);
 
 			$(this).animate(end, Events._FIGHT_SPEED, callback);
 		});
 	},
 
-	animateRanged: function(fighter, dmg, callback) {
+	animateRanged: function(fighter, dmg, callback, fixedDamage = false) {
 		var start, end, enemy;
 		if(fighter.attr('id') == 'wanderer') {
 			start = {'left': '25%'};
@@ -721,7 +723,7 @@ var Events = {
 		$('<div>').css(start).addClass('bullet').text('o').appendTo('#description')
 			.animate(end, Events._FIGHT_SPEED * 2, 'linear', function() {
 
-			Events.damage(fighter, enemy, dmg, 'ranged');
+			Events.damage(fighter, enemy, dmg, 'ranged', undefined, fixedDamage);
 
 			$(this).remove();
 			if(typeof callback == 'function') {

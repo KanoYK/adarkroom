@@ -326,10 +326,10 @@ var World = {
   },
 
   setWater: function(w) {
-    World.water = w;
-    if(World.water > World.getMaxWater()) {
-      World.water = World.getMaxWater();
-    }
+    const maxWater = World.getMaxWater();
+    const locked = $SM.get('config.lockWater') === true;
+    World.water = locked ? maxWater : Math.min(w, maxWater);
+    if (locked) World.thirst = false;
     World.updateSupplies();
   },
 
@@ -515,6 +515,10 @@ var World = {
     movesPerWater *= $SM.hasPerk('desert rat') ? 2 : 1;
     if(World.waterMove >= movesPerWater) {
       World.waterMove = 0;
+      if ($SM.get('config.lockWater') === true) {
+        if (World.water !== World.getMaxWater()) World.setWater(World.getMaxWater());
+        return true;
+      }
       var water = World.water;
       water--;
       if(water === 0) {
@@ -1104,6 +1108,9 @@ var World = {
   },
 
   handleStateUpdates: function(e){
-
+    if (e.category === 'stores' && Engine.activeModule === World && !World.dead &&
+        $SM.get('config.lockWater') === true && World.water !== World.getMaxWater()) {
+      World.setWater(World.getMaxWater());
+    }
   }
 };

@@ -4448,3 +4448,15 @@ msgstr "减少 10 个"
 
 msgid "Increase by 10"
 msgstr "增加 10 个"
+
+msgid "Lock water at full"
+msgstr "锁定满水"
+
+msgid "Unlock water"
+msgstr "解除锁定"
+
+msgid "Instant kill mode: on"
+msgstr "秒杀模式：开"
+
+msgid "Instant kill mode: off"
+msgstr "秒杀模式：关"
