@@ -163,15 +163,38 @@ var Outside = {
 		Engine.updateSlider();
 		
 		// Create the gather button
-		new Button.Button({
+		var gatherButton = new Button.Button({
 			id: 'gatherButton',
 			text: _("gather wood"),
 			click: Outside.gatherWood,
 			cooldown: Outside._GATHER_DELAY,
 			width: '80px'
 		}).appendTo('div#outsidePanel');
+		Outside.addAutoAction(gatherButton, 'autoGatherWood', _('Automatically gather wood'));
 
 		Outside.updateTrapButton();
+	},
+
+	addAutoAction: function(button, preference, label) {
+		var stateKey = 'config.' + preference;
+		var control = $('<label>').addClass('outsideAutoAction').insertAfter(button);
+		var toggle = $('<input>').attr('type', 'checkbox')
+			.prop('checked', $SM.get(stateKey) === true).appendTo(control);
+		$('<span>').text(label).appendTo(control);
+
+		function run() {
+			if (toggle.prop('checked') && button[0].isConnected && !button.hasClass('disabled')) {
+				button.triggerHandler('click', [true]);
+			}
+		}
+
+		button.on('cooldownFinished', run);
+		toggle.on('change', function() {
+			$SM.set(stateKey, this.checked);
+			run();
+		});
+		control.on('keydown keyup', function(event) { event.stopPropagation(); });
+		run();
 	},
 	
 	getMaxPopulation: function() {
@@ -537,15 +560,18 @@ var Outside = {
 		var btn = $('div#trapsButton');
 		if($SM.get('game.buildings["trap"]', true) > 0) {
 			if(btn.length === 0) {
-				new Button.Button({
+				btn = new Button.Button({
 					id: 'trapsButton',
 					text: _("check traps"),
 					click: Outside.checkTraps,
 					cooldown: Outside._TRAPS_DELAY,
 					width: '80px'
 				}).appendTo('div#outsidePanel');
+				Outside.addAutoAction(btn, 'autoCheckTraps', _('Automatically check traps'));
 			} else {
+				var wasDisabled = Button.isDisabled(btn);
 				Button.setDisabled(btn, false);
+				if (wasDisabled) btn.triggerHandler('cooldownFinished');
 			}
 		} else {
 			if(btn.length > 0) {
@@ -605,14 +631,14 @@ var Outside = {
 		}
 	},
 	
-	gatherWood: function() {
-		Notifications.notify(Outside, _("dry brush and dead branches litter the forest floor"));
+	gatherWood: function(button, automatic) {
+		Notifications.notify(Outside, _("dry brush and dead branches litter the forest floor"), automatic);
 		var gatherAmt = $SM.get('game.buildings["cart"]', true) > 0 ? 50 : 10;
 		$SM.add('stores.wood', gatherAmt);
 		AudioEngine.playSound(AudioLibrary.GATHER_WOOD);
 	},
 	
-	checkTraps: function() {
+	checkTraps: function(button, automatic) {
 		var drops = {};
 		var msg = [];
 		var numTraps = $SM.get('game.buildings["trap"]', true);
@@ -648,7 +674,7 @@ var Outside = {
 		var baitUsed = numBait < numTraps ? numBait : numTraps;
 		drops['bait'] = -baitUsed;
 		
-		Notifications.notify(Outside, s);
+		Notifications.notify(Outside, s, automatic);
 		$SM.addM('stores', drops);
 		AudioEngine.playSound(AudioLibrary.CHECK_TRAPS);
 	},
@@ -660,6 +686,8 @@ var Outside = {
 			Outside.updateVillage();
 			Outside.updateWorkersView();
 			Outside.updateVillageIncome();
+		} else if(e.stateName === 'game.buildings' || e.stateName === 'game.buildings["trap"]' || e.stateName === 'game.buildings.trap'){
+			Outside.updateTrapButton();
 		}
 	}
 };

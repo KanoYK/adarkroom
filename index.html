@@ -10,18 +10,13 @@
 		Inspired by Candy Box (https://candybox2.github.io/candybox)
 		Contribute on GitHub! (https://github.com/doublespeakgames/adarkroom/)
 	-->
-	<title>A Dark Room</title>
+	<title>小黑屋 · A Dark Room</title>
 	<meta itemprop="description" name="description" property="og:description" content="A minimalist text adventure">
 	<meta itemprop="image" property="og:image" content="img/adr.png" />
 	<meta itemprop="name" property="og:title" content="A Dark Room" />
 	<link rel="shortcut icon" href="favicon.ico" />
 	<link rel="image_src" href="img/adr.png" />
-	<script src="https://ajax.googleapis.com/ajax/libs/jquery/1.10.1/jquery.min.js"></script>
-	<script>
-		if(!window.jQuery) {
-			document.write('<script src="lib/jquery.min.js"><\/script>')
-		}
-	</script>
+	<script src="lib/jquery.min.js"></script>
 	<script src="lib/jquery.color-2.1.2.min.js"></script>
 	<script src="lib/jquery.event.move.js"></script>
 	<script src="lib/jquery.event.swipe.js"></script>
@@ -31,16 +26,11 @@
 	<script src="lang/langs.js"></script>
 	
 	<script>
-		// try to read "lang" param's from url
-		var lang = decodeURIComponent((new RegExp('[?|&]lang=' + '([^&;]+?)(&|#|;|$)').exec(location.search)||[,""])[1].replace(/\+/g, '%20'))||null;
-		// if no language requested, try to read it from local storage
-		if(!lang){
-			try {
-				lang = localStorage.lang;
-			} catch(e) {}
-		}
-		// if a language different than english requested, load all translations
-		if(lang && lang != 'en'){
+		var lang = new URLSearchParams(location.search).get('lang');
+		try { lang = lang || localStorage.lang; } catch (e) {}
+		if (!Object.prototype.hasOwnProperty.call(langs, lang)) lang = 'zh_cn';
+		document.documentElement.lang = lang === 'zh_cn' ? 'zh-CN' : lang.replace('_', '-');
+		if (lang !== 'en') {
 			document.write('<script src="lang/'+lang+'/strings.js"><\/script>');
 			document.write('<link rel="stylesheet" type="text/css" href="lang/'+lang+'/main.css" \/>');
 		}
@@ -89,15 +79,8 @@
   <link rel="stylesheet" type="text/css" href="css/fabricator.css" />
 	
 	<script src="script/localization.js"></script>
-	<!-- Google tag (gtag.js) -->
-	<script async src="https://www.googletagmanager.com/gtag/js?id=G-606P6J79WH"></script>
-	<script>
-		window.dataLayer = window.dataLayer || [];
-		function gtag(){dataLayer.push(arguments);}
-		gtag('js', new Date());
-
-		gtag('config', 'G-606P6J79WH');
-	</script>
+	<script src="script/resource-tools.js"></script>
+	<link rel="stylesheet" href="css/resource-tools.css" />
 	
 </head>
 <body>

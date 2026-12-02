@@ -1,0 +1,58 @@
+#resourceTools {
+	position: fixed;
+	right: 12px;
+	bottom: 40px;
+	z-index: 20;
+	display: grid;
+	justify-items: end;
+	gap: 6px;
+}
+
+#resourceToolsPanel, #resourceTools > button {
+	color: inherit;
+	background: white;
+	border: 1px solid currentColor;
+}
+
+#resourceTools button, #resourceTools select {
+	font: inherit;
+	color: inherit;
+	background: transparent;
+	border: 1px solid currentColor;
+	padding: 4px 8px;
+}
+
+#resourceTools button { cursor: pointer; }
+#resourceTools button:disabled { cursor: default; opacity: .45; }
+#resourceTools > button { background: white; }
+
+#resourceToolsPanel {
+	box-sizing: border-box;
+	width: min(260px, calc(100vw - 24px));
+	max-height: calc(100vh - 100px);
+	overflow: auto;
+	padding: 10px;
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	align-items: center;
+	gap: 8px;
+}
+
+#resourceToolsPanel[hidden] { display: none; }
+.resourceToolsSummary, .resourceToolsControls { grid-column: 1 / -1; }
+.resourceToolsSummary, .resourceToolsControls { display: flex; gap: 8px; }
+.resourceToolsSummary { justify-content: space-between; font-variant-numeric: tabular-nums; }
+.resourceToolsControls button { flex: 1; }
+
+.storeRate {
+	font-size: .8125rem;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	opacity: .8;
+}
+
+.storeRow .storeRate { margin-inline-end: .55em; }
+.storeAmount { font-variant-numeric: tabular-nums; }
+.storeRate[data-direction="up"] { color: #21683d; }
+.storeRate[data-direction="down"] { color: #a52c25; }
+

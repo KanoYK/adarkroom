@@ -3,6 +3,14 @@ body {
 	color: #EEE;
 }
 
+#resourceToolsPanel, #resourceTools > button, #resourceTools select option {
+	background: #272823;
+	color: #eee;
+}
+
+.storeRate[data-direction="up"] { color: #94d9ab; }
+.storeRate[data-direction="down"] { color: #ffaaa4; }
+
 div.headerButton {
 	border-left: 1px solid #EEE;
 }

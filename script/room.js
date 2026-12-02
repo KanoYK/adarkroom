@@ -879,7 +879,9 @@ var Room = {
 			if (row.length === 0) {
 				row = $('<div>').attr('id', id).addClass('storeRow');
 				$('<div>').addClass('row_key').text(lk).appendTo(row);
-				$('<div>').addClass('row_val').text(Math.floor(num)).appendTo(row);
+				var amount = $('<div>').addClass('row_val').appendTo(row);
+				$('<span>').addClass('storeRate').attr('data-store', k).appendTo(amount);
+				$('<span>').addClass('storeAmount').text(Math.floor(num)).appendTo(amount);
 				$('<div>').addClass('clear').appendTo(row);
 				var curPrev = null;
 				location.children().each(function (i) {
@@ -896,7 +898,7 @@ var Room = {
 				}
 				newRow = true;
 			} else {
-				$('div#' + row.attr('id') + ' > div.row_val', location).text(Math.floor(num));
+				row.children('.row_val').children('.storeAmount').text(Math.floor(num));
 			}
 		}
 
@@ -984,7 +986,7 @@ var Room = {
 		for (var k in cost) {
 			var have = $SM.get('stores["' + k + '"]', true);
 			if (have < cost[k]) {
-				Notifications.notify(Room, _("not enough " + k));
+				Notifications.notify(Room, _('not enough {0}', _(k)));
 				return false;
 			} else {
 				storeMod[k] = have - cost[k];
@@ -1031,7 +1033,7 @@ var Room = {
 		for (var k in cost) {
 			var have = $SM.get('stores["' + k + '"]', true);
 			if (have < cost[k]) {
-				Notifications.notify(Room, _("not enough " + k));
+				Notifications.notify(Room, _('not enough {0}', _(k)));
 				return false;
 			} else {
 				storeMod[k] = have - cost[k];

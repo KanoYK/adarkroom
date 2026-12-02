@@ -228,7 +228,7 @@ const Fabricator = {
     for (const [ key, value ] of Object.entries(cost)) {
       const have = $SM.get(`stores['${key}']`, true);
       if (have < value) {
-        Notifications.notify(Fabricator, _(`not enough ${key}`));
+        Notifications.notify(Fabricator, _('not enough {0}', _(key)));
         return false;
       } else {
         storeMod[key] = have - value;
