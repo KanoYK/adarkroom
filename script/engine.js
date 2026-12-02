@@ -854,7 +854,7 @@
   };
 
   function eventNullifier(e) {
-    return $(e.target).hasClass('menuBtn');
+    return $(e.target).is('.menuBtn, select, option');
   }
 
   function eventPassthrough(e) {
