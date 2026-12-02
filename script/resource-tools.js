@@ -117,7 +117,7 @@ const ResourceTools = (() => {
       .text('+10').on('click', () => change(10)).appendTo(controls)[0];
 
     $(trigger).on('click', () => {
-      if (Engine.activeModule !== Path) return;
+      if (!canEdit()) return;
       if (!section.hidden) {
         close(true);
         return;
@@ -142,8 +142,12 @@ const ResourceTools = (() => {
       if (restoreFocus) trigger.focus();
     }
 
+    function canEdit() {
+      return Engine.activeModule === Path || (Engine.activeModule === World && !World.dead);
+    }
+
     function update() {
-      trigger.hidden = Engine.activeModule !== Path;
+      trigger.hidden = !canEdit();
       if (trigger.hidden && !section.hidden) close();
       if (section.hidden) return;
       const count = Path.getSupplyQuantity(choice.value);
@@ -153,7 +157,7 @@ const ResourceTools = (() => {
     }
 
     function change(delta) {
-      if (Engine.activeModule !== Path) return;
+      if (!canEdit()) return;
       Path.adjustSupply(choice.value, delta, true);
       update();
     }

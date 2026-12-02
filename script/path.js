@@ -308,20 +308,27 @@ var Path = {
 	adjustSupply: function(supply, change, useEditor) {
 		if (!Object.prototype.hasOwnProperty.call(Path.getCarryableItems(), supply)) return;
 		var current = Path.getSupplyQuantity(supply);
-		var added = Path.getEditedSupply(supply);
 		if (change > 0 && !useEditor) {
 			var byWeight = Math.floor((Path.getFreeSpace() + 1e-9) / Path.getWeight(supply));
 			change = Math.max(0, Math.min(change, byWeight, Path.getUnpackedSupply(supply)));
 		}
 		var next = Math.max(0, Math.min($SM.MAX_STORE, current + change));
 		if (next === current) return;
+		var supplyPath = 'outfit["' + supply + '"]';
+		Path.outfit = $SM.get('outfit') || $SM.setget('outfit', {}, true);
+		if (useEditor && Engine.activeModule === World) {
+			$SM.set(supplyPath, next);
+			World.updateSupplies();
+			return;
+		}
+
+		var added = Path.getEditedSupply(supply);
 		var editedAfter = added;
 		if (next < current || useEditor) editedAfter = Math.max(0, added + next - current);
 		if (editedAfter !== added) {
 			$SM.set('outfitAdded["' + supply + '"]', editedAfter, true);
 		}
-		Path.outfit = $SM.get('outfit') || $SM.setget('outfit', {}, true);
-		$SM.set('outfit["' + supply + '"]', next);
+		$SM.set(supplyPath, next);
 		Path.updateOutfitting();
 	},
 	
