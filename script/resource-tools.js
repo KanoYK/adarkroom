@@ -10,6 +10,7 @@ const ResourceTools = (() => {
   let step;
   let panel;
   let toggle;
+  let backpack;
 
   function inventory() {
     return new Map(Object.entries($SM.get('stores') || {}).filter(([, value]) => Number.isFinite(value)));
@@ -45,6 +46,7 @@ const ResourceTools = (() => {
       add.disabled = current >= $SM.MAX_STORE;
       renderRate(rate, totals.get(resource.value) ?? 0);
     }
+    backpack.update();
   }
 
   function renderRate(badge, change) {
@@ -69,6 +71,7 @@ const ResourceTools = (() => {
   }
 
   function openPanel() {
+    backpack.close();
     const selected = resource.value || 'wood';
     resource.replaceChildren();
     for (const key of listResources()) {
@@ -81,10 +84,10 @@ const ResourceTools = (() => {
     resource.focus();
   }
 
-  function closePanel() {
+  function closePanel(restoreFocus = true) {
     panel.hidden = true;
     toggle.setAttribute('aria-expanded', 'false');
-    toggle.focus();
+    if (restoreFocus) toggle.focus();
   }
 
   function adjust(direction) {
@@ -96,10 +99,79 @@ const ResourceTools = (() => {
     if (next !== value) $SM.set(path, next);
   }
 
+  function createBackpackEditor(root) {
+    const title = _('Backpack editor');
+    const section = $('<section>').attr({id: 'backpackToolsPanel', 'aria-label': title})
+      .addClass('modifierPanel').prop('hidden', true).appendTo(root)[0];
+    const trigger = $('<button>').attr({type: 'button', 'aria-expanded': 'false', 'aria-controls': section.id})
+      .prop('hidden', true).text(title).appendTo(root)[0];
+    $('<label>').attr('for', 'backpackToolsItem').text(_('Item')).appendTo(section);
+    const choice = $('<select>').attr('id', 'backpackToolsItem').on('change', update).appendTo(section)[0];
+    const summary = $('<div>').addClass('resourceToolsSummary').appendTo(section);
+    const quantity = $('<output>').attr({'aria-label': _('Packed quantity'), 'aria-live': 'off'})
+      .appendTo(summary)[0];
+    const controls = $('<div>').addClass('resourceToolsControls').appendTo(section);
+    const remove = $('<button>').attr({type: 'button', 'aria-label': _('Decrease by 10')})
+      .text('−10').on('click', () => change(-10)).appendTo(controls)[0];
+    const insert = $('<button>').attr({type: 'button', 'aria-label': _('Increase by 10')})
+      .text('+10').on('click', () => change(10)).appendTo(controls)[0];
+
+    $(trigger).on('click', () => {
+      if (Engine.activeModule !== Path) return;
+      if (!section.hidden) {
+        close(true);
+        return;
+      }
+      closePanel(false);
+      const selected = choice.value || 'cured meat';
+      const items = Object.entries(Path.getCarryableItems())
+        .map(([key, item]) => [key, item.name || _(key)])
+        .sort((left, right) => left[1].localeCompare(right[1], document.documentElement.lang));
+      choice.replaceChildren();
+      for (const [key, label] of items) choice.add(new Option(label, key));
+      choice.value = selected;
+      section.hidden = false;
+      trigger.setAttribute('aria-expanded', 'true');
+      update();
+      choice.focus();
+    });
+
+    function close(restoreFocus = false) {
+      section.hidden = true;
+      trigger.setAttribute('aria-expanded', 'false');
+      if (restoreFocus) trigger.focus();
+    }
+
+    function update() {
+      trigger.hidden = Engine.activeModule !== Path;
+      if (trigger.hidden && !section.hidden) close();
+      if (section.hidden) return;
+      const count = Path.getSupplyQuantity(choice.value);
+      quantity.textContent = String(count);
+      remove.disabled = count <= 0;
+      insert.disabled = count >= $SM.MAX_STORE;
+    }
+
+    function change(delta) {
+      if (Engine.activeModule !== Path) return;
+      Path.adjustSupply(choice.value, delta, true);
+      update();
+    }
+
+    function dismiss() {
+      if (section.hidden) return false;
+      close(true);
+      return true;
+    }
+
+    return { close, dismiss, update };
+  }
+
   function init() {
     const root = $('<aside>').attr('id', 'resourceTools').appendTo('body');
+    backpack = createBackpackEditor(root);
     panel = $('<section>').attr({id: 'resourceToolsPanel', 'aria-label': _('Resource editor')})
-      .prop('hidden', true).appendTo(root)[0];
+      .addClass('modifierPanel').prop('hidden', true).appendTo(root)[0];
     toggle = $('<button>').attr({type: 'button', 'aria-expanded': 'false', 'aria-controls': panel.id})
       .text(_('Resource editor')).on('click', () => panel.hidden ? openPanel() : closePanel())
       .appendTo(root)[0];
@@ -120,7 +192,7 @@ const ResourceTools = (() => {
       .text('+').on('click', () => adjust(1)).appendTo(controls)[0];
     root.on('keydown keyup', event => {
       event.stopPropagation();
-      if (event.type === 'keydown' && event.key === 'Escape' && !panel.hidden) closePanel();
+      if (event.type === 'keydown' && event.key === 'Escape' && !backpack.dismiss() && !panel.hidden) closePanel();
     });
 
     previous = inventory();

@@ -8,7 +8,7 @@
 	gap: 6px;
 }
 
-#resourceToolsPanel, #resourceTools > button {
+#resourceTools .modifierPanel, #resourceTools > button {
 	color: inherit;
 	background: white;
 	border: 1px solid currentColor;
@@ -26,7 +26,7 @@
 #resourceTools button:disabled { cursor: default; opacity: .45; }
 #resourceTools > button { background: white; }
 
-#resourceToolsPanel {
+.modifierPanel {
 	box-sizing: border-box;
 	width: min(260px, calc(100vw - 24px));
 	max-height: calc(100vh - 100px);
@@ -38,7 +38,7 @@
 	gap: 8px;
 }
 
-#resourceToolsPanel[hidden] { display: none; }
+#resourceTools [hidden] { display: none; }
 .resourceToolsSummary, .resourceToolsControls { grid-column: 1 / -1; }
 .resourceToolsSummary, .resourceToolsControls { display: flex; gap: 8px; }
 .resourceToolsSummary { justify-content: space-between; font-variant-numeric: tabular-nums; }

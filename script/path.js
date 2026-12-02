@@ -96,6 +96,38 @@ var Path = {
 		}
 		return Path.getCapacity() - num;
 	},
+
+	getCarryableItems: function() {
+		var items = $.extend({
+			'cured meat': { type: 'tool', desc: _('restores') + ' ' + World.MEAT_HEAL + ' ' + _('hp') },
+			'bullets': { type: 'tool', desc: _('use with rifle') },
+			'grenade': {type: 'weapon' },
+			'bolas': {type: 'weapon' },
+			'laser rifle': {type: 'weapon' },
+			'energy cell': {type: 'tool', desc: _('emits a soft red glow') },
+			'bayonet': {type: 'weapon' },
+			'charm': {type: 'tool'},
+			'alien alloy': { type: 'tool' },
+			'medicine': {type: 'tool', desc: _('restores') + ' ' + World.MEDS_HEAL + ' ' + _('hp') }
+		}, Room.Craftables, Fabricator.Craftables);
+		return Object.fromEntries(Object.entries(items)
+			.filter(([, item]) => item.type === 'tool' || item.type === 'weapon'));
+	},
+
+	getSupplyQuantity: function(supply) {
+		var quantity = Path.outfit?.[supply];
+		return Number.isFinite(quantity) ? Math.max(0, quantity) : 0;
+	},
+
+	getEditedSupply: function(supply) {
+		var quantity = $SM.get('outfitAdded["' + supply + '"]', true);
+		return Math.max(0, Math.min(quantity, Path.getSupplyQuantity(supply)));
+	},
+
+	getUnpackedSupply: function(supply) {
+		var stock = $SM.get('stores["' + supply + '"]', true);
+		return Math.max(0, stock - (Path.getSupplyQuantity(supply) - Path.getEditedSupply(supply)));
+	},
 	
 	updatePerks: function(ignoreStores) {
 		if($SM.get('character.perks')) {
@@ -164,35 +196,17 @@ var Path = {
 		}
 		
 		var space = Path.getFreeSpace();
-		var currentBagCapacity = 0;
-		// Add the non-craftables to the craftables
-		var carryable = $.extend({
-			'cured meat': { type: 'tool', desc: _('restores') + ' ' + World.MEAT_HEAL + ' ' + _('hp') },
-			'bullets': { type: 'tool', desc: _('use with rifle') },
-			'grenade': {type: 'weapon' },
-			'bolas': {type: 'weapon' },
-			'laser rifle': {type: 'weapon' },
-			'energy cell': {type: 'tool', desc: _('emits a soft red glow') },
-			'bayonet': {type: 'weapon' },
-			'charm': {type: 'tool'},
-			'alien alloy': { type: 'tool' },
-			'medicine': {type: 'tool', desc: _('restores') + ' ' + World.MEDS_HEAL + ' ' + _('hp') }
-		}, Room.Craftables, Fabricator.Craftables);
+		var carryable = Path.getCarryableItems();
 		
 		for(var k in carryable) {
 			var lk = _(k);
 			var store = carryable[k];
-			var have = $SM.get('stores["'+k+'"]');
-			var num = Path.outfit[k];
-			num = typeof num == 'number' ? num : 0;
-			if (have !== undefined) {
-				if (have < num) { num = have; }
-				$SM.set(k, num, true);
-			}
+			var have = $SM.get('stores["'+k+'"]', true);
+			var num = Path.getSupplyQuantity(k);
+			var available = Path.getUnpackedSupply(k);
 
 			var row = $('div#outfit_row_' + k.replace(' ', '-'), outfit);
-			if((store.type == 'tool' || store.type == 'weapon') && have > 0) {
-				currentBagCapacity += num * Path.getWeight(k);
+			if(have > 0 || num > 0) {
 				if(row.length === 0) {
 					row = Path.createOutfittingRow(k, num, store, store.name);
 					
@@ -213,7 +227,7 @@ var Path = {
 					}
 				} else {
 					$('div#' + row.attr('id') + ' > div.row_val > span', outfit).text(num);
-					$('div#' + row.attr('id') + ' .tooltip .numAvailable', outfit).text(have - num);
+					$('div#' + row.attr('id') + ' .tooltip .numAvailable', outfit).text(available);
 				}
 				if(num === 0) {
 					$('.dnBtn', row).addClass('disabled');
@@ -222,25 +236,25 @@ var Path = {
 					$('.dnBtn', row).removeClass('disabled');
 					$('.dnManyBtn', row).removeClass('disabled');
 				}
-				if(num == have || space < Path.getWeight(k)) {
+				if(available <= 0 || space < Path.getWeight(k)) {
 					$('.upBtn', row).addClass('disabled');
 					$('.upManyBtn', row).addClass('disabled');
 				} else {
 					$('.upBtn', row).removeClass('disabled');
 					$('.upManyBtn', row).removeClass('disabled');
 				}
-			} else if(have === 0 && row.length > 0) {
+			} else if(row.length > 0) {
 				row.remove();
 			}
 		}
 
-		Path.updateBagSpace(currentBagCapacity);
+		Path.updateBagSpace();
 
 	},
 
-	updateBagSpace: function(currentBagCapacity) {
+	updateBagSpace: function() {
 		// Update bagspace
-		$('#bagspace').text(_('free {0}/{1}', Math.floor(Path.getCapacity() - currentBagCapacity) , Path.getCapacity()));
+		$('#bagspace').text(_('free {0}/{1}', Math.max(0, Math.floor(Path.getFreeSpace())), Path.getCapacity()));
 
 		if(Path.outfit['cured meat'] > 0) {
 			Button.setDisabled($('#embarkButton'), false);
@@ -263,7 +277,7 @@ var Path = {
 		$('<div>').addClass('dnManyBtn').appendTo(val).click([10], Path.decreaseSupply);
 		$('<div>').addClass('clear').appendTo(row);
 		
-		var numAvailable = $SM.get('stores["'+key+'"]', true);
+		var numAvailable = Path.getUnpackedSupply(key);
 		var tt = $('<div>').addClass('tooltip bottom right').appendTo(row);
 
 		if(store.type == 'weapon') {
@@ -283,28 +297,32 @@ var Path = {
 	
 	increaseSupply: function(btn) {
 		var supply = $(this).closest('.outfitRow').attr('key');
-		Engine.log('increasing ' + supply + ' by up to ' + btn.data);
-		var cur = Path.outfit[supply];
-		cur = typeof cur == 'number' ? cur : 0;
-		if(Path.getFreeSpace() >= Path.getWeight(supply) && cur < $SM.get('stores["'+supply+'"]', true)) {
-			var maxExtraByWeight = Math.floor(Path.getFreeSpace() / Path.getWeight(supply));
-			var maxExtraByStore  = $SM.get('stores["'+supply+'"]', true) - cur;
-			Path.outfit[supply] = cur + Math.min(btn.data, maxExtraByWeight, maxExtraByStore);
-			$SM.set('outfit['+supply+']', Path.outfit[supply]);
-			Path.updateOutfitting();
-		}
+		Path.adjustSupply(supply, btn.data);
 	},
 	
 	decreaseSupply: function(btn) {
 		var supply = $(this).closest('.outfitRow').attr('key');
-		Engine.log('decreasing ' + supply + ' by up to ' + btn.data);
-		var cur = Path.outfit[supply];
-		cur = typeof cur == 'number' ? cur : 0;
-		if(cur > 0) {
-			Path.outfit[supply] = Math.max(0, cur - btn.data);
-			$SM.set('outfit['+supply+']', Path.outfit[supply]);
-			Path.updateOutfitting();
+		Path.adjustSupply(supply, -btn.data);
+	},
+
+	adjustSupply: function(supply, change, useEditor) {
+		if (!Object.prototype.hasOwnProperty.call(Path.getCarryableItems(), supply)) return;
+		var current = Path.getSupplyQuantity(supply);
+		var added = Path.getEditedSupply(supply);
+		if (change > 0 && !useEditor) {
+			var byWeight = Math.floor((Path.getFreeSpace() + 1e-9) / Path.getWeight(supply));
+			change = Math.max(0, Math.min(change, byWeight, Path.getUnpackedSupply(supply)));
 		}
+		var next = Math.max(0, Math.min($SM.MAX_STORE, current + change));
+		if (next === current) return;
+		var editedAfter = added;
+		if (next < current || useEditor) editedAfter = Math.max(0, added + next - current);
+		if (editedAfter !== added) {
+			$SM.set('outfitAdded["' + supply + '"]', editedAfter, true);
+		}
+		Path.outfit = $SM.get('outfit') || $SM.setget('outfit', {}, true);
+		$SM.set('outfit["' + supply + '"]', next);
+		Path.updateOutfitting();
 	},
 	
 	onArrival: function(transition_diff) {
@@ -322,9 +340,20 @@ var Path = {
 	},
 	
 	embark: function() {
-		for(var k in Path.outfit) {
-			$SM.add('stores["'+k+'"]', -Path.outfit[k]);
+		var deductions = {};
+		for (var k of Object.keys(Path.outfit)) {
+			var added = Path.getEditedSupply(k);
+			var fromStock = Math.min(Path.getSupplyQuantity(k) - added, $SM.get('stores["' + k + '"]', true));
+			Path.outfit[k] = fromStock + added;
+			if (fromStock > 0) deductions[k] = -fromStock;
 		}
+		if (!Path.getSupplyQuantity('cured meat')) {
+			Button.clearCooldown($('#embarkButton'));
+			Path.updateOutfitting();
+			return;
+		}
+		$SM.remove('outfitAdded', true);
+		$SM.addM('stores', deductions);
 		World.onArrival();
 		$('#outerSlider').animate({left: '-700px'}, 300);
 		Engine.activeModule = World;

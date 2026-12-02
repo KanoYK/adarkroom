@@ -3,7 +3,7 @@ body {
 	color: #EEE;
 }
 
-#resourceToolsPanel, #resourceTools > button, #resourceTools select option {
+#resourceTools .modifierPanel, #resourceTools > button, #resourceTools select option {
 	background: #272823;
 	color: #eee;
 }

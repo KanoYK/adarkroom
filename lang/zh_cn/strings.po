@@ -4433,3 +4433,18 @@ msgstr "发光石蓝图"
 
 msgid "stim blueprint"
 msgstr "兴奋剂蓝图"
+
+msgid "Backpack editor"
+msgstr "背包修改器"
+
+msgid "Item"
+msgstr "物品"
+
+msgid "Packed quantity"
+msgstr "背包数量"
+
+msgid "Decrease by 10"
+msgstr "减少 10 个"
+
+msgid "Increase by 10"
+msgstr "增加 10 个"
