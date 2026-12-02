@@ -508,7 +508,10 @@ var World = {
         World.starvation = false;
         World.setHp(World.health + World.meatHeal());
       }
-      Path.outfit['cured meat'] = num;
+      if (Path.outfit['cured meat'] !== num) {
+        Path.outfit['cured meat'] = num;
+        World.updateSupplies();
+      }
     }
     // Water
     var movesPerWater = World.MOVES_PER_WATER;
@@ -541,7 +544,6 @@ var World = {
         World.thirst = false;
       }
       World.setWater(water);
-      World.updateSupplies();
     }
     return true;
   },
