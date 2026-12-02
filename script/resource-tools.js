@@ -107,6 +107,9 @@ const ResourceTools = (() => {
       .prop('hidden', true).text(title).appendTo(root)[0];
     $('<label>').attr('for', 'backpackToolsItem').text(_('Item')).appendTo(section);
     const choice = $('<select>').attr('id', 'backpackToolsItem').on('change', update).appendTo(section)[0];
+    const waterOption = new Option(_('water'), 'water');
+    waterOption.hidden = true;
+    waterOption.disabled = true;
     const summary = $('<div>').addClass('resourceToolsSummary').appendTo(section);
     const quantity = $('<output>').attr({'aria-label': _('Packed quantity'), 'aria-live': 'off'})
       .appendTo(summary)[0];
@@ -127,7 +130,7 @@ const ResourceTools = (() => {
       const items = Object.entries(Path.getCarryableItems())
         .map(([key, item]) => [key, item.name || _(key)])
         .sort((left, right) => left[1].localeCompare(right[1], document.documentElement.lang));
-      choice.replaceChildren();
+      choice.replaceChildren(waterOption);
       for (const [key, label] of items) choice.add(new Option(label, key));
       choice.value = selected;
       section.hidden = false;
@@ -150,15 +153,26 @@ const ResourceTools = (() => {
       trigger.hidden = !canEdit();
       if (trigger.hidden && !section.hidden) close();
       if (section.hidden) return;
-      const count = Path.getSupplyQuantity(choice.value);
+      waterOption.hidden = Engine.activeModule !== World;
+      waterOption.disabled = waterOption.hidden;
+      if (waterOption.hidden && choice.value === 'water') choice.value = 'cured meat';
+      const isWater = choice.value === 'water';
+      const count = isWater ? World.water : Path.getSupplyQuantity(choice.value);
+      const maximum = isWater ? World.getMaxWater() : $SM.MAX_STORE;
       quantity.textContent = String(count);
       remove.disabled = count <= 0;
-      insert.disabled = count >= $SM.MAX_STORE;
+      insert.disabled = count >= maximum;
     }
 
     function change(delta) {
       if (!canEdit()) return;
-      Path.adjustSupply(choice.value, delta, true);
+      if (Engine.activeModule === World && choice.value === 'water') {
+        World.setWater(Math.max(0, World.water + delta));
+        if (World.water > 0) World.thirst = false;
+        if (Events.activeEvent()) Events.updateButtons();
+      } else {
+        Path.adjustSupply(choice.value, delta, true);
+      }
       update();
     }
 
